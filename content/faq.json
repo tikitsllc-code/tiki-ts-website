@@ -19,6 +19,10 @@
     {
       "question": "How long will my order take?",
       "answer": "It depends on the size of the order and how busy we are. We'll tell you when yours can be ready when we send your quote."
+    },
+    {
+      "question": "Do you ship?",
+      "answer": "Yes, anywhere in the U.S.! Pick \"Ship it to me\" on the quote form and add your ZIP code, and we'll include shipping in your quote. If you're local, you can pick up at our shop in Edgewater, FL."
     }
   ],
   "sizeChartSection": {
