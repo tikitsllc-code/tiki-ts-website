@@ -665,6 +665,7 @@
         '<div class="facts">' +
           '<div class="fact"><small>Contact</small><span>' + esc(o.contact) + '</span></div>' +
           (o.purpose ? '<div class="fact"><small>What it\'s for</small><span>' + esc(o.purpose) + '</span></div>' : '') + // older orders only
+          (o.delivery ? '<div class="fact"><small>Pickup or ship</small><span>' + esc(o.delivery) + '</span></div>' : '') + // not on older orders
           '<div class="fact"><small>Artwork</small><span>' + esc(o.artwork || '-') + '</span></div>' +
         '</div>' +
         priceHtml(o) +
