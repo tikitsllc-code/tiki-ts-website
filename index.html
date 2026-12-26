@@ -258,6 +258,16 @@
   .send-fallback { display: block; font-size: 0.88rem; color: var(--ink-soft); }
   .error { color: #a3004f; font-weight: 800; font-size: 0.9rem; grid-column: 1 / -1; margin: 0; }
 
+  /* Shipping note and the "pickup or ship" question */
+  .ship-note {
+    margin: 18px 0 0; max-width: 60ch; padding: 12px 16px;
+    background: #fff8d6; color: var(--ink);
+    border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink);
+    font-size: 1rem; line-height: 1.45;
+  }
+  .options.delivery { grid-template-columns: repeat(2, 1fr); }
+  .zip-field { max-width: 260px; }
+
   /* Grouped questions: sizes, print method, material */
   .group { border: 0; padding: 0; margin: 0; min-width: 0; gap: 10px; }
   .group legend { font-weight: 800; font-size: 0.9rem; padding: 0; margin-bottom: 4px; }
@@ -484,6 +494,7 @@
   @media (max-width: 560px) {
     .shirts, .steps { grid-template-columns: 1fr; }
     form { grid-template-columns: 1fr; padding: 20px; }
+    .options.delivery { grid-template-columns: 1fr; }
     .topbar nav a:not(.call) { display: none; }
     .hero .wrap { padding-block: 0 24px; }
   }
@@ -565,6 +576,7 @@
           <a class="btn btn-pink" href="#quote" data-c="hero.orderButton">Start your order</a>
           <a class="btn btn-sun" href="#contact" data-c="hero.emailButton">Email us</a>
         </div>
+        <p class="ship-note"><b>📦 We ship anywhere in the U.S.!</b> Local? Pick up at our shop in Edgewater, FL.</p>
       </div>
     </div>
   </section>
@@ -611,7 +623,9 @@
       <div>
         <span class="eyebrow" data-c="quote.eyebrow">Free quote</span>
         <h2 class="brush" data-c="quote.heading">Tell us what you want inked</h2>
-        <p class="lede" data-c="quote.intro">Fill this out and we'll get back to you with a price. The more detail you give, the faster and more accurate your quote will be.</p>      </div>
+        <p class="lede" data-c="quote.intro">Fill this out and we'll get back to you with a price. The more detail you give, the faster and more accurate your quote will be.</p>
+        <p class="ship-note"><b>📦 We ship anywhere in the U.S.!</b> Tell us your ZIP code and we'll include shipping in your free quote. Local? Pick up at our shop in Edgewater, FL.</p>
+      </div>
       <form id="quote-form" novalidate>
         <div class="field">
           <label for="q-name" data-c="form.nameLabel">Name</label>
@@ -639,6 +653,18 @@
             <option>No, I need you to design it</option>
           </select>
         </div>
+        <fieldset class="field full group" id="q-delivery">
+          <legend>How do you want to get your order?</legend>
+          <div class="options delivery">
+            <label class="option"><input type="radio" name="delivery" value="pickup"><span><b>Pick it up</b><small>At our shop in Edgewater, FL</small></span></label>
+            <label class="option"><input type="radio" name="delivery" value="ship"><span><b>Ship it to me</b><small>Anywhere in the U.S. We'll add shipping to your quote.</small></span></label>
+          </div>
+          <div class="field zip-field" id="zip-field" hidden>
+            <label for="q-zip">Your ZIP code</label>
+            <input id="q-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="32132" aria-describedby="q-delivery-error">
+          </div>
+          <p class="error" id="q-delivery-error" role="alert" hidden></p>
+        </fieldset>
         <p class="error" id="q-error" data-c="form.missingMessage" hidden>Almost there. Please add your name, a way to reach you, and at least one line with how many for each item you picked.</p>
         <div class="form-actions">
           <button class="btn btn-sun" type="submit" data-c="form.reviewButton">Review my quote request</button>
@@ -1333,6 +1359,14 @@
   updateItem();
   updateTotals();
 
+  /* Pickup or shipping: the ZIP box only shows for shipping */
+  const zipBox = document.getElementById('zip-field');
+  const deliveryErr = document.getElementById('q-delivery-error');
+  form.querySelectorAll('input[name="delivery"]').forEach(r => r.addEventListener('change', () => {
+    zipBox.hidden = r.value !== 'ship';
+    deliveryErr.hidden = true;
+  }));
+
   form.addEventListener('submit', e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
@@ -1340,11 +1374,19 @@
     const ok = f.name.trim() && f.contact.trim() && chosen.length > 0 && chosen.every(it => itemTotal(it) > 0);
     document.getElementById('q-error').hidden = !!ok;
     if (!ok) { document.getElementById('q-error').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const zip = (f.zip || '').trim();
+    const deliveryProblem = !f.delivery ? 'Please pick "Pick it up" or "Ship it to me."'
+      : f.delivery === 'ship' && !/^\d{5}(-\d{4})?$/.test(zip) ? 'Please add your 5-digit ZIP code so we can price the shipping.' : '';
+    deliveryErr.textContent = deliveryProblem;
+    deliveryErr.hidden = !deliveryProblem;
+    if (deliveryProblem) { document.getElementById('q-delivery').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const delivery = f.delivery === 'ship' ? 'Ship to ZIP ' + zip : 'Pick up in Edgewater';
     const lines = [
       'Hi Tiki T\'s! I\'d like a quote.',
       '',
       'Name: ' + f.name.trim(),
       'Reach me at: ' + f.contact.trim(),
+      'Pickup or ship: ' + delivery,
       'Artwork: ' + f.art
     ];
     chosen.forEach(it => {
@@ -1364,6 +1406,7 @@
     const order = {
       name: f.name.trim(),
       contact: f.contact.trim(),
+      delivery,
       artwork: f.art,
       items: chosen.map(it => ({
         product: it.label,
